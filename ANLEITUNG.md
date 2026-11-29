@@ -23,6 +23,10 @@ Das Planspiel läuft als kleine Webseite auf deinem MacBook. Alle anderen spiele
 
 Das Terminal-Fenster während des Spiels offen lassen. Beenden mit `Ctrl + C`.
 
+## Szenario
+
+Frankreich: Depots in Lille (Nord), Straßburg (Ost), Bordeaux (West) und Marseille (Süd), dazu Paris (PI-Hub in Runde 3) und Lyon.
+
 ## 3. Ablauf in der Vorlesung
 
 | Schritt | Beamer-Button | Was passiert |
@@ -30,7 +34,7 @@ Das Terminal-Fenster während des Spiels offen lassen. Beenden mit `Ctrl + C`.
 | Beitreten | Warteraum | Alle scannen den QR-Code, geben ihren Namen ein und wählen ihre Spedition (Nord, Ost, West, Süd) |
 | Runde 1 | ▶ Runde 1 (12 Min.) | Jedes Team verteilt nur seine 5 Aufträge auf eigene Lkw |
 | Runde 2 | ▶ Runde 2 (15 Min.) | Offene Frachtbörse: Alle 20 Aufträge sind sichtbar, jeder Lkw darf jede Palette laden. Die auftraggebende Spedition legt den Frachtpreis fest (−20 € / +20 €) und zahlt ihn an das Team, das fährt |
-| Runde 3 | ▶ Runde 3 · Hub (12 Min.) | PI-Hub Frankfurt: Aufträge können am Hub geteilt werden, zwei Lkw fahren je eine Teilstrecke (20 € Umschlag pro Palette) |
+| Runde 3 | ▶ Runde 3 · Hub (12 Min.) | PI-Hub Paris: Aufträge können am Hub geteilt werden, zwei Lkw fahren je eine Teilstrecke (20 € Umschlag pro Palette) |
 | Auswertung | 🏁 Auswertung | Vergleich der Runden (km, Gewinn, CO₂, Gewinn je Team) mit Karten, Konfetti und Fanfare; „Musterlösung“ blendet Referenzwerte und -routen ein |
 | Shapley (optional) | Shapley | Tabelle, wie die Ersparnis nach dem Shapley-Wert verteilt würde |
 
@@ -43,7 +47,7 @@ Das Terminal-Fenster während des Spiels offen lassen. Beenden mit `Ctrl + C`.
 ### Ereignisse (Buttons in der zweiten Zeile, nur während einer Runde)
 | Ereignis | Wirkung |
 | --- | --- |
-| 🚧 Vollsperrung A7 | Hamburg → Frankfurt/Stuttgart/München je +150 km (nochmal klicken = aufheben) |
+| 🚧 Blockade der A1 | Lille → Paris/Lyon/Marseille/Bordeaux je +150 km (nochmal klicken = aufheben) |
 | ⛽ Dieselpreis-Schock | +40 % Kosten pro km |
 | 🌍 CO₂-Preis verdreifacht | 450 statt 150 €/t |
 | ⚡ Spot-Aufträge | 3 Eilaufträge mit 1,8-fachem Satz, wer zuerst lädt, kassiert |
@@ -52,11 +56,11 @@ Das Terminal-Fenster während des Spiels offen lassen. Beenden mit `Ctrl + C`.
 Ereignisse erscheinen als großes Pop-up auf Beamer und Handys. „Alle aufheben“ setzt Ereignisse und Pannen der laufenden Runde zurück.
 
 ### Sonstiges
-- **Bedienung für Mitspieler:** Auftrag antippen, dann Lkw antippen. Die App berechnet automatisch die kürzeste Route (max. 4 Paletten gleichzeitig, max. 1.600 km, Rückkehr zum Depot).
+- **Bedienung für Mitspieler:** Auftrag antippen, dann Lkw antippen. Die App berechnet automatisch die kürzeste Route (max. 4 Paletten gleichzeitig, max. 2.000 km (2-Tages-Tour), Rückkehr zum Depot).
 - **Mehrere Geräte pro Team** sehen und bearbeiten denselben Plan live.
 - Einen Auftrag, den gerade ein anderes Team fährt, kann man nicht wegnehmen. Das andere Team muss ihn erst freigeben. Das ist Absicht: So müssen die Teams verhandeln.
 - **+1 Min.** verlängert den Timer, **Runde leeren** setzt nur die laufende Runde zurück, **Neues Spiel** löscht alles.
-- Musterlösung (ohne Ereignisse): Runde 1 14.335 km / −805 €, Runde 2 8.245 km / +6.915 €, Runde 3 7.710 km / +7.225 €. Neu berechnen: `node tools/optimize.js --shapley` (dauert ca. 5 Min.).
+- Musterlösung (ohne Ereignisse): Runde 1 21.550 km / −2.666 €, Runde 2 11.260 km / +9.759 €, Runde 3 10.790 km / +10.145 €. Neu berechnen: `node tools/optimize.js --shapley` (dauert ca. 5 Min.).
 
 ## 4. Wenn sich die anderen nicht verbinden können
 

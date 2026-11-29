@@ -118,8 +118,8 @@ const Game = (() => {
       const isHub = opts.hub && k === m.hub;
       if (isHub) nodes += `<circle cx="${c.x}" cy="${c.y}" r="38" fill="none" stroke="#D69E2E" stroke-width="5" class="hubring"/><circle cx="${c.x}" cy="${c.y}" r="24" fill="#D69E2E" stroke="#F5F2EA" stroke-width="4"/><text x="${c.x}" y="${c.y + 1}" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="800" fill="#14213D" font-family="system-ui, sans-serif">PI</text>`;
       else nodes += `<circle cx="${c.x}" cy="${c.y}" r="${isDepot ? 22 : 15}" fill="${isDepot ? team.color : '#14213D'}" stroke="#F5F2EA" stroke-width="4"/>`;
-      const L = { HH: [30, 10, 'start'], B: [0, 58, 'middle'], K: [-6, -32, 'start'], F: [isHub ? 44 : 26, 10, 'start'], S: [26, 10, 'start'], M: [0, 60, 'middle'] }[k];
-      nodes += `<text x="${c.x + L[0]}" y="${c.y + L[1]}" text-anchor="${L[2]}" font-size="${opts.small ? 28 : 26}" font-weight="700" fill="#14213D" font-family="system-ui, sans-serif">${c.name}${team ? ' · ' + team.name : ''}${isHub ? ' · Hub' : ''}</text>`;
+      const L = c.label.slice(); if (isHub && L[2] === 'start') L[0] += 18;
+      nodes += `<text x="${c.x + L[0]}" y="${c.y + L[1]}" text-anchor="${L[2]}" font-size="${opts.small ? 28 : 26}" font-weight="700" fill="#14213D" stroke="#FFFDF8" stroke-width="7" stroke-linejoin="round" paint-order="stroke" font-family="system-ui, sans-serif">${c.name}${team ? ' · ' + team.name : ''}${isHub ? ' · Hub' : ''}</text>`;
     }
     return `<svg viewBox="0 0 780 600" class="map" role="img" aria-label="Karte mit Routen">${bg}${block}${lines}${nodes}${movers}</svg>`;
   };

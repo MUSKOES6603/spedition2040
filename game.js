@@ -2,34 +2,35 @@
 // Wird vom Server und vom Musterlösungs-Skript (tools/optimize.js) genutzt.
 
 const CAP = 4;          // Paletten pro Lkw
-const MAXKM = 1600;     // km pro Tour
+const MAXKM = 2000;     // km pro Tour (2-Tages-Tour)
 const MAX_ORDERS = 5;   // Aufträge pro Lkw
 const TRUCKS = 6;       // Lkw pro Spedition
-const HUB = 'F';        // Physical-Internet-Hub (Runde 3)
+const HUB = 'PAR';      // Physical-Internet-Hub (Runde 3)
 
 const CITIES = {
-  HH: { name: 'Hamburg', x: 390, y: 70 },
-  B:  { name: 'Berlin', x: 620, y: 130 },
-  K:  { name: 'Köln', x: 150, y: 270 },
-  F:  { name: 'Frankfurt', x: 300, y: 340 },
-  S:  { name: 'Stuttgart', x: 340, y: 480 },
-  M:  { name: 'München', x: 560, y: 530 },
+  LIL: { name: 'Lille', x: 430, y: 45, label: [28, 10, 'start'] },
+  STR: { name: 'Straßburg', x: 655, y: 205, label: [0, 58, 'middle'] },
+  BOD: { name: 'Bordeaux', x: 150, y: 430, label: [0, -32, 'middle'] },
+  PAR: { name: 'Paris', x: 390, y: 170, label: [26, 10, 'start'] },
+  LYO: { name: 'Lyon', x: 560, y: 360, label: [26, 10, 'start'] },
+  MRS: { name: 'Marseille', x: 600, y: 540, label: [-30, 10, 'end'] },
 };
+// Straßenentfernungen in km (gerundet)
 const DIST_LIST = {
-  'HH-B': 290, 'HH-K': 425, 'HH-F': 495, 'HH-S': 655, 'HH-M': 775,
-  'B-K': 575, 'B-F': 545, 'B-S': 630, 'B-M': 585,
-  'K-F': 190, 'K-S': 370, 'K-M': 575,
-  'F-S': 205, 'F-M': 395, 'S-M': 230,
+  'LIL-STR': 525, 'LIL-BOD': 800, 'LIL-PAR': 225, 'LIL-LYO': 690, 'LIL-MRS': 1000,
+  'STR-BOD': 960, 'STR-PAR': 490, 'STR-LYO': 490, 'STR-MRS': 800,
+  'BOD-PAR': 585, 'BOD-LYO': 555, 'BOD-MRS': 645,
+  'PAR-LYO': 465, 'PAR-MRS': 775, 'LYO-MRS': 315,
 };
 function baseDist(a, b) {
   if (a === b) return 0;
   return DIST_LIST[a + '-' + b] ?? DIST_LIST[b + '-' + a];
 }
 const TEAMS = {
-  N: { name: 'Nord', depot: 'HH', color: '#2B6CB0' },
-  O: { name: 'Ost', depot: 'B', color: '#C05621' },
-  W: { name: 'West', depot: 'K', color: '#2F855A' },
-  S: { name: 'Süd', depot: 'M', color: '#6B46C1' },
+  N: { name: 'Nord', depot: 'LIL', color: '#2B6CB0' },
+  O: { name: 'Ost', depot: 'STR', color: '#C05621' },
+  W: { name: 'West', depot: 'BOD', color: '#2F855A' },
+  S: { name: 'Süd', depot: 'MRS', color: '#6B46C1' },
 };
 const MARKET = { name: 'Spotmarkt', color: '#D69E2E' };
 
@@ -48,12 +49,12 @@ const ECON = {
 
 const ORDERS = {};
 [
-  ['N1', 'N', 'HH', 'M', 3], ['N2', 'N', 'HH', 'S', 2], ['N3', 'N', 'HH', 'K', 2], ['N4', 'N', 'HH', 'B', 2], ['N5', 'N', 'F', 'HH', 1],
-  ['O1', 'O', 'B', 'K', 3], ['O2', 'O', 'B', 'M', 2], ['O3', 'O', 'B', 'F', 2], ['O4', 'O', 'B', 'HH', 2], ['O5', 'O', 'S', 'B', 1],
-  ['W1', 'W', 'K', 'HH', 3], ['W2', 'W', 'K', 'B', 2], ['W3', 'W', 'K', 'M', 2], ['W4', 'W', 'K', 'S', 1], ['W5', 'W', 'M', 'K', 2],
-  ['S1', 'S', 'M', 'HH', 3], ['S2', 'S', 'M', 'B', 2], ['S3', 'S', 'M', 'K', 2], ['S4', 'S', 'S', 'F', 2], ['S5', 'S', 'M', 'F', 1],
+  ['N1', 'N', 'LIL', 'MRS', 3], ['N2', 'N', 'LIL', 'LYO', 2], ['N3', 'N', 'LIL', 'BOD', 2], ['N4', 'N', 'LIL', 'STR', 2], ['N5', 'N', 'PAR', 'LIL', 1],
+  ['O1', 'O', 'STR', 'BOD', 3], ['O2', 'O', 'STR', 'MRS', 2], ['O3', 'O', 'STR', 'PAR', 2], ['O4', 'O', 'STR', 'LIL', 2], ['O5', 'O', 'LYO', 'STR', 1],
+  ['W1', 'W', 'BOD', 'LIL', 3], ['W2', 'W', 'BOD', 'STR', 2], ['W3', 'W', 'BOD', 'MRS', 2], ['W4', 'W', 'BOD', 'LYO', 1], ['W5', 'W', 'MRS', 'BOD', 2],
+  ['S1', 'S', 'MRS', 'LIL', 3], ['S2', 'S', 'MRS', 'STR', 2], ['S3', 'S', 'MRS', 'BOD', 2], ['S4', 'S', 'LYO', 'PAR', 2], ['S5', 'S', 'MRS', 'PAR', 1],
   // Spot-Aufträge (nur aktiv, wenn das Ereignis „Spot-Aufträge“ läuft)
-  ['E1', 'X', 'F', 'B', 2], ['E2', 'X', 'S', 'HH', 2], ['E3', 'X', 'K', 'M', 1],
+  ['E1', 'X', 'PAR', 'STR', 2], ['E2', 'X', 'LYO', 'LIL', 2], ['E3', 'X', 'BOD', 'MRS', 1],
 ].forEach(([id, team, from, to, p]) => {
   const spot = team === 'X';
   ORDERS[id] = { id, team, from, to, p, spot, rev: Math.round(p * baseDist(from, to) * ECON.rate * (spot ? ECON.spotFactor : 1) / 10) * 10 };
@@ -64,9 +65,9 @@ const SPOT_IDS = Object.keys(ORDERS).filter(id => ORDERS[id].spot);
 // ---------------- Ereignisse ----------------
 const EVENTS = {
   stau: {
-    icon: '🚧', title: 'Vollsperrung A7!',
-    text: 'Zwischen Kassel und Würzburg geht nichts mehr. Alle Fahrten von Hamburg nach Frankfurt, Stuttgart und München: +150 km Umweg.',
-    toggle: true, distAdd: { 'HH-F': 150, 'HH-S': 150, 'HH-M': 150 },
+    icon: '🚧', title: 'Blockade der A1!',
+    text: 'Bauernproteste blockieren die A1 zwischen Lille und Paris. Alle Fahrten von Lille nach Paris, Lyon, Marseille und Bordeaux: +150 km Umweg.',
+    toggle: true, distAdd: { 'LIL-PAR': 150, 'LIL-LYO': 150, 'LIL-MRS': 150, 'LIL-BOD': 150 },
   },
   diesel: {
     icon: '⛽', title: 'Dieselpreis-Schock!',

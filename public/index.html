@@ -143,7 +143,7 @@ function renderLobby() {
       <li><b>Ziel: maximaler Gewinn.</b> Jeder Auftrag bringt Erlös. Jeder km kostet ca. ${String(Math.round((E.costKm + E.co2Km * E.co2Price / 1000) * 100) / 100).replace('.', ',')} € (inkl. CO₂), jeder Lkw ${E.tourFix} € Fixkosten. Nicht gefahrene eigene Aufträge kosten ${E.penalty} € Strafe.</li>
       <li><b>Runde 1:</b> nur eure eigenen 5 Aufträge.</li>
       <li><b>Runde 2:</b> offene Frachtbörse. Ihr könnt Aufträge anderer Teams fahren und bekommt dafür deren <b>Frachtpreis</b>. Für eure eigenen Aufträge legt ihr den Preis fest (−20 € / +20 €).</li>
-      <li><b>Runde 3:</b> PI-Hub Frankfurt: Aufträge lassen sich dort teilen, zwei Lkw fahren je eine Teilstrecke (${E.hubFee} € Umschlag pro Palette).</li>
+      <li><b>Runde 3:</b> PI-Hub ${G.cityName(m.hub)}: Aufträge lassen sich dort teilen, zwei Lkw fahren je eine Teilstrecke (${E.hubFee} € Umschlag pro Palette).</li>
       <li>Bedienung: Auftrag antippen, dann Lkw antippen. Und: Rechnet mit Überraschungen! 😈</li>
     </ul></div>
     <div class="card" style="margin-top:14px">${G.mapSvg([])}</div></div>`;
@@ -180,7 +180,7 @@ function renderRound(round) {
   const used = te.trucks.filter(t => t.orders.length);
   const goal = round === 'r1'
     ? `<b>${te.assignedOwn} / 5</b> eigene Aufträge verplant · nur eigene Aufträge und eigene Lkw`
-    : `<b>${ev.total.assigned} / ${ev.total.active}</b> Aufträge im Netz verplant · jeder Lkw darf jede Palette laden` + (round === 'r3' ? ' · 🔀 Hub Frankfurt aktiv' : '');
+    : `<b>${ev.total.assigned} / ${ev.total.active}</b> Aufträge im Netz verplant · jeder Lkw darf jede Palette laden` + (round === 'r3' ? ` · 🔀 Hub ${G.cityName(m.hub)} aktiv` : '');
   const pills = s.events[round].map(id => `<span class="evpill">${m.events[id].icon} ${m.events[id].title.replace('!', '')}</span>`).join('');
   const totals = `<div class="totals">
     <div class="card"><div class="v" style="color:${te.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">${G.eur(te.profit, true)}</div><div class="l">Gewinn eures Teams · Platz ${rank}</div></div>

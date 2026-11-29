@@ -172,7 +172,7 @@ function renderLobby() {
     <div class="players">${cols}</div>
     <div class="card" style="margin-top:20px"><h3>Spielregeln</h3><p>Lkw fasst ${m.cap} Paletten · max. ${G.fmt(m.maxKm)} km pro Tour · Tour endet am eigenen Depot · Aufträge auf Lkw verteilen, die App berechnet die kürzeste Route.<br>
     <b>Geld:</b> Der Kunde zahlt ${String(E.rate).replace('.', ',')} € je Palette und Direkt-km. Jeder km kostet ${G.fmt(E.costKm)} € + CO₂ (${String(E.co2Km).replace('.', ',')} kg/km × ${E.co2Price} €/t), jeder Lkw ${E.tourFix} € Fixkosten. Nicht gefahrene Aufträge: ${E.penalty} € Vertragsstrafe.<br>
-    <b>Runde 1:</b> jede Spedition nur mit eigenen Aufträgen. <b>Runde 2:</b> offene Frachtbörse – ihr legt Frachtpreise fest und fahrt füreinander. <b>Runde 3:</b> zusätzlich PI-Hub in Frankfurt zum Umschlagen (${E.hubFee} €/Palette).<br>
+    <b>Runde 1:</b> jede Spedition nur mit eigenen Aufträgen. <b>Runde 2:</b> offene Frachtbörse – ihr legt Frachtpreise fest und fahrt füreinander. <b>Runde 3:</b> zusätzlich PI-Hub in ${G.cityName(m.hub)} zum Umschlagen (${E.hubFee} €/Palette).<br>
     <b>Achtung:</b> Die Spielleitung kann jederzeit Ereignisse auslösen. 😈</p></div></div>`;
 }
 
