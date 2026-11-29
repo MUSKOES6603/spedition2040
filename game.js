@@ -1,4 +1,4 @@
-// Spedition de France – Spiellogik (Daten, Tour-Optimierer, Wirtschaft, Ereignisse)
+// Expédition de France – Spiellogik (Daten, Tour-Optimierer, Wirtschaft, Ereignisse)
 // Wird vom Server und vom Musterlösungs-Skript (tools/optimize.js) genutzt.
 
 const CAP = 4;          // Paletten pro Lkw

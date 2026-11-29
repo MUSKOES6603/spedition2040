@@ -1,7 +1,7 @@
 {
   "name": "spedition2040",
   "version": "2.0.0",
-  "description": "Physical-Internet-Planspiel Spedition de France (Team 3, SCM 2)",
+  "description": "Physical-Internet-Planspiel Expédition de France (Team 3, SCM 2)",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },
