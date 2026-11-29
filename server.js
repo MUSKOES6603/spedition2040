@@ -1,4 +1,4 @@
-// Spedition 2040 – Multiplayer-Planspiel zum Physical Internet
+// Spedition de France – Multiplayer-Planspiel zum Physical Internet
 // Start: node server.js   (Node 18+, keine weiteren Pakete nötig)
 const http = require('http');
 const fs = require('fs');
@@ -320,7 +320,7 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, '0.0.0.0', () => {
   const lan = lanUrls();
   console.log('\n  ============================================');
-  console.log('   SPEDITION 2040 – Physical-Internet-Planspiel');
+  console.log('   SPEDITION DE FRANCE – Physical-Internet-Planspiel');
   console.log('  ============================================\n');
   console.log('  Beamer / Spielleitung (dieses Fenster nicht teilen!):');
   console.log(`    http://localhost:${PORT}/host?key=${HOST_KEY}\n`);

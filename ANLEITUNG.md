@@ -1,4 +1,4 @@
-# Spedition 2040 – Anleitung
+# Spedition de France – Anleitung
 
 Das Planspiel läuft als kleine Webseite auf deinem MacBook. Alle anderen spielen im Browser mit (Laptop, iPad, Handy), ohne etwas zu installieren. Der Beamer zeigt das Dashboard mit Live-Karte.
 

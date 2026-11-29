@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Spedition 2040 – Mitspielen</title>
+<title>Spedition de France – Mitspielen</title>
 <link rel="stylesheet" href="/style.css">
 <style>
   .layout { display: grid; grid-template-columns: 1fr 360px; gap: 18px; align-items: start; }
@@ -115,7 +115,7 @@ function render() {
 function renderJoin() {
   const m = G.meta;
   app.innerHTML = `<div class="wrap"><div class="join card">
-    <h1>🚚 Spedition 2040</h1>
+    <h1>🚚 Spedition de France</h1>
     <p class="muted">Das Physical-Internet-Planspiel. Gib deinen Namen ein und wähle die Spedition, die dir zugeteilt wurde.</p>
     <input id="name" placeholder="Dein Vorname" maxlength="24" autocomplete="off">
     <div class="grid teams">${Object.entries(m.teams).map(([k, t]) =>
