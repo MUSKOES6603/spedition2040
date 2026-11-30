@@ -29,10 +29,19 @@
   .bars .b { display: grid; grid-template-columns: 170px 1fr 120px; gap: 12px; align-items: center; }
   .bars .fill { height: 34px; border-radius: 8px; }
   .lock { max-width: 480px; margin: 80px auto; }
+  .controls .lbl { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; align-self: center; }
+  .controls button.on { background: #E53E3E; color: #fff; border-color: #E53E3E; }
+  #cd { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 70; pointer-events: none; }
+  #cd.show { display: flex; }
+  #cd span { font-size: 38vh; font-weight: 900; color: #E53E3E; text-shadow: 0 0 40px rgba(255,255,255,.9); font-variant-numeric: tabular-nums; }
+  #cd.stop span { font-size: 22vh; color: var(--navy); background: var(--orange); padding: 0 6vh; border-radius: 4vh; text-shadow: none; }
+  .r3table td, .r3table th { font-size: 18px; }
+  .teamtab td, .teamtab th { font-size: 17px; }
 </style>
 </head>
 <body>
 <div id="app"><div class="wrap"><p class="muted">Verbinde …</p></div></div>
+<div id="cd"><span></span></div>
 <script src="/common.js"></script>
 <script>
 const G = Game;
@@ -45,8 +54,37 @@ let isHost = false;
   isHost = !!r.ok;
   render();
 })();
-G.on(render);
+let lastLogId = null, lastPhase = null, lastLeft = null, confettiDone = false, lastAgreed = null;
+G.on((s) => {
+  if (lastPhase !== null && s.phase !== lastPhase) {
+    if (['r1', 'r2', 'r3'].includes(s.phase)) G.sound('start');
+    if (s.phase === 'results' && !confettiDone) { confettiDone = true; setTimeout(() => { G.confetti(); G.sound('fanfare'); }, 300); }
+  }
+  if (s.phase !== 'results') confettiDone = false;
+  lastPhase = s.phase;
+  const newest = s.log.length ? s.log[s.log.length - 1] : null;
+  if (newest && lastLogId !== null && newest.id !== lastLogId && newest.kind === 'deal') G.sound('deal');
+  lastLogId = newest ? newest.id : 0;
+  const ag = s.r3 && s.r3.agreed ? s.r3.agreed.at : null;
+  if (ag && lastAgreed !== null && ag !== lastAgreed) { G.confetti(); G.sound('fanfare'); }
+  lastAgreed = ag || 0;
+  G.handleEvent(s.lastEvent, true);
+  render();
+});
 G.connect();
+const cd = document.getElementById('cd');
+setInterval(() => {
+  const s = G.state; if (!s) return;
+  const left = G.timeLeft();
+  if (left !== null && ['r1', 'r2', 'r3'].includes(s.phase)) {
+    if (left !== lastLeft) {
+      if (left <= 10 && left > 0) { cd.className = 'show'; cd.innerHTML = `<span>${left}</span>`; G.sound('tick'); }
+      else if (left === 0 && lastLeft > 0) { cd.className = 'show stop'; cd.innerHTML = '<span>STOPP!</span>'; G.sound('end'); setTimeout(() => { cd.className = ''; }, 3500); }
+      else if (left > 10) cd.className = '';
+    }
+  } else if (!cd.classList.contains('stop')) cd.className = '';
+  lastLeft = left;
+}, 250);
 // hält den Server online wach (Render schläft nach 15 Min. ohne Anfragen ein)
 setInterval(() => { fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ping', cid: G.cid }) }).catch(() => {}); }, 60000);
 setInterval(() => { const t = document.getElementById('timer'); if (t) t.textContent = G.timerText() || '–'; }, 500);
@@ -64,25 +102,32 @@ function render() {
   const s = G.state, m = G.meta;
   if (!s || !m) return;
   if (document.activeElement && document.activeElement.id === 'pub') return;
+  const ev = s.events || [];
+  const evBtn = id => { const e = m.events[id]; return `<button class="ghost ${e.toggle && ev.includes(id) ? 'on' : ''}" data-event="${id}">${e.icon} ${e.title.replace('!', '')}</button>`; };
   const ctr = `<div class="controls ${isHost ? '' : 'hidden'}">
     <button class="ghost" data-phase="lobby">Warteraum</button>
-    <button data-phase="r1">▶ Runde 1 (12 Min.)</button>
-    <button class="orange" data-phase="r2">▶ Runde 2 (15 Min.)</button>
-    <button data-phase="results">Auswertung</button>
+    <button data-phase="r1">▶ Runde 1 (${m.minutes.r1} Min.)</button>
+    <button class="orange" data-phase="r2">▶ Runde 2 (${m.minutes.r2} Min.)</button>
+    <button data-phase="r3">▶ Runde 3 · Verhandlung (${m.minutes.r3} Min.)</button>
+    <button data-phase="results">🏁 Auswertung</button>
     <span class="sep"></span>
     <button class="ghost" data-timer="1">+1 Min.</button>
     <button class="ghost" data-timer="0">Timer aus</button>
+    <button class="ghost" id="snd">${G.soundOn ? '🔊 Sound an' : '🔇 Sound einschalten'}</button>
     <button class="ghost" id="reveal">${s.revealed ? 'Musterlösung ausblenden' : 'Musterlösung zeigen'}</button>
-    <button class="ghost" id="shap">${s.showShapley ? 'Verteilung ausblenden' : 'Faire Verteilung (Shapley)'}</button>
+    <button class="ghost" id="shap">${s.showShapley ? 'Shapley ausblenden' : 'Shapley in Auswertung'}</button>
     <span class="sep"></span>
     <button class="ghost" id="resetRound">Aktuelle Runde leeren</button>
-    <button class="ghost" id="resetAll">Neues Spiel</button></div>`;
+    <button class="ghost" id="resetAll">Neues Spiel</button>
+    ${s.phase === 'r2' ? `<div style="flex-basis:100%;height:0"></div><span class="lbl">Ereignis auslösen</span>${['stau', 'eil', 'panne'].map(evBtn).join('')}<button class="ghost" id="clearEv">Alle aufheben</button>` : ''}
+    ${s.phase === 'r3' ? `<div style="flex-basis:100%;height:0"></div><span class="lbl">Runde 3</span><button class="ghost ${s.r3.showShapley ? 'on' : ''}" id="r3shap">${s.r3.showShapley ? 'Shapley ausblenden' : '⚖ Shapley-Vergleich zeigen'}</button>` : ''}</div>`;
   const top = `<div class="top"><h2 style="font-size:24px">Spedition 2040</h2><span class="grow"></span>
     <span class="phase" style="font-size:22px">${G.phaseName(s.phase)}</span>
     <span class="timer timerbig" id="timer">${G.timerText() || '–'}</span></div>`;
   let body = '';
   if (s.phase === 'lobby') body = renderLobby();
   else if (s.phase === 'results') body = renderResults();
+  else if (s.phase === 'r3') body = renderR3();
   else body = renderRound(s.phase);
   const warn = KEY && !isHost ? `<div class="wrap"><p class="warn">Falscher Schlüssel – Steuerung gesperrt. Nutze den Link aus dem Terminal.</p></div>` : '';
   app.innerHTML = top + ctr + warn + body;
@@ -107,7 +152,7 @@ function renderLobby() {
       <p class="muted" style="font-size:14px">Weitere Adressen dieses Rechners: ${(m.lan || []).join(' · ') || '–'}</p>` : ''}</div></div>
     <div class="players">${cols}</div>
     <div class="card" style="margin-top:20px"><h3>Spielregeln</h3><p>Lkw fasst ${m.cap} Paletten · max. ${G.fmt(m.maxKm)} km pro Tour · Tour endet am eigenen Depot · Aufträge auf Lkw verteilen, die App berechnet die kürzeste Route.<br>
-    <b>Runde 1:</b> jede Spedition nur mit eigenen Aufträgen. <b>Runde 2:</b> offene Frachtbörse – jeder Lkw darf jede Palette laden.</p></div></div>`;
+    <b>Runde 1:</b> jede Spedition nur mit eigenen Aufträgen. <b>Runde 2:</b> offene Frachtbörse – jeder Lkw darf jede Palette laden. <b>Runde 3:</b> Verhandlung, wer wie viel von der Ersparnis bekommt.</p></div></div>`;
 }
 
 function teamCards(round) {
@@ -116,9 +161,10 @@ function teamCards(round) {
     const te = ev.teams[k];
     const online = s.players.filter(p => p.team === k).length;
     const prog = round === 'r1' ? `${te.assignedOwn}/5 eigene verplant` : `${te.carried} Aufträge an Bord`;
+    const br = te.trucks.filter(x => x.broken).length;
     return `<div class="card tcard" style="border-color:${t.color}"><h3>${t.name}<span class="muted" style="font-size:16px">${online} Spieler · ${prog}</span></h3>
       <div class="kpis" style="font-size:16px;margin-top:6px"><span><b>${G.fmt(te.km)}</b> km</span><span><b>${G.fmt(te.emptyKm)}</b> leer</span><span><b>${te.tours}</b> Touren</span><span><b>${te.util} %</b> Auslastung</span>
-      ${te.invalid ? `<span class="warn">${te.invalid} Tour(en) nicht fahrbar</span>` : ''}</div></div>`;
+      ${te.invalid ? `<span class="warn">${te.invalid} Tour(en) nicht fahrbar</span>` : ''}${br ? `<span class="warn">🔧 ${br} Panne</span>` : ''}</div></div>`;
   }).join('');
 }
 
@@ -131,16 +177,44 @@ function routesOf(round) {
 function renderRound(round) {
   const s = G.state, m = G.meta, ev = s.eval[round];
   const tot = ev.total;
-  return `<div class="wrap"><div class="hostgrid">
-    <div class="card">${G.mapSvg(routesOf(round))}</div>
+  const pills = round === 'r2' ? s.events.map(id => `<span class="evpill">${m.events[id].icon} ${m.events[id].title.replace('!', '')}</span>`).join('') + (s.broken.length ? `<span class="evpill">🔧 Panne: ${s.broken.map(t => m.teams[t[0]].name + ' Lkw ' + t.split(':')[1]).join(', ')}</span>` : '') : '';
+  const r1 = s.eval.r1.total;
+  return `<div class="wrap">${pills ? `<div class="evpills">${pills}</div>` : ''}<div class="hostgrid">
+    <div class="card">${G.mapSvg(routesOf(round), { trucks: true, blocked: G.blocked(round) })}</div>
     <div class="grid">
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:end">
         <div><div class="muted">Alle Speditionen</div><div class="big">${G.fmt(tot.km)} km</div></div>
-        <div style="text-align:right"><div class="muted">${tot.assigned}/20 verplant · ${tot.tours} Touren</div><div style="font-size:28px;font-weight:800">${G.fmt(tot.emptyKm)} Leer-km</div></div></div>
-        ${round === 'r2' && s.eval.r1.total.km ? `<p class="muted" style="margin:8px 0 0">Runde 1: ${G.fmt(s.eval.r1.total.km)} km, ${G.fmt(s.eval.r1.total.emptyKm)} Leer-km</p>` : ''}</div>
+        <div style="text-align:right"><div class="muted">${tot.assigned}/${tot.active} verplant · ${tot.tours} Touren</div><div style="font-size:28px;font-weight:800">${G.fmt(tot.emptyKm)} Leer-km</div></div></div>
+        ${round === 'r2' && r1.km ? `<p style="margin:8px 0 0;font-size:18px">Runde 1: ${G.fmt(r1.km)} km · <b style="color:${tot.km && tot.km < r1.km ? 'var(--good)' : 'var(--muted)'}">${tot.km && tot.complete ? `Ersparnis ${G.fmt(r1.km - tot.km)} km (${Math.round((1 - tot.km / r1.km) * 100)} %)` : 'Ersparnis erscheint, sobald alles verplant ist'}</b></p>` : ''}</div>
       ${teamCards(round)}
-      ${round === 'r2' && s.log.length ? `<div class="card log"><b style="color:var(--navy)">Frachtbörse</b>${s.log.slice().reverse().map(l => '<div>' + G.esc(l.text) + '</div>').join('')}</div>` : ''}
+      ${s.log.length ? `<div class="card log ticker"><b style="color:var(--navy)">📣 Live-Ticker</b>${s.log.slice().reverse().slice(0, 6).map(l => '<div>' + G.esc(l.text) + '</div>').join('')}</div>` : ''}
     </div></div></div>`;
+}
+
+function shapleyFor(pot) {
+  const SH = G.meta.shapley; const out = {};
+  for (const k of Object.keys(G.meta.teams)) out[k] = Math.round(SH.value[k] / SH.total * pot);
+  return out;
+}
+function renderR3() {
+  const s = G.state, m = G.meta, R = s.r3, teams = Object.keys(m.teams);
+  const sh = shapleyFor(R.pot);
+  const accCount = by => teams.filter(t => R.accepts[t] === by);
+  const rows = teams.filter(t => R.proposals[t]).map(by => {
+    const p = R.proposals[by]; const acc = accCount(by);
+    return `<tr ${R.agreed && R.agreed.by === by ? 'class="agreed"' : ''}><td><b style="color:${m.teams[by].color}">Vorschlag ${m.teams[by].name}</b></td>${teams.map(t => `<td class="num">${G.fmt(p[t])}</td>`).join('')}
+      <td>${acc.map(t => `<span class="acc" style="background:${m.teams[t].color}">${m.teams[t].name}</span>`).join('')} <b>${acc.length}/4</b></td></tr>`;
+  }).join('');
+  const shRow = R.showShapley ? `<tr style="background:#FFF3D6"><td><b>⚖ Shapley-Wert</b></td>${teams.map(t => `<td class="num"><b>${G.fmt(sh[t])}</b></td>`).join('')}<td class="muted">fair nach Beitrag</td></tr>
+      <tr><td class="muted">Gleich verteilt</td>${teams.map(() => `<td class="num muted">${G.fmt(Math.round(R.pot / 4))}</td>`).join('')}<td></td></tr>` : '';
+  const ag = R.agreed ? `<div class="card agreed" style="margin-bottom:16px"><h2 style="font-size:34px">🤝 Einigung erzielt: Vorschlag von ${m.teams[R.agreed.by].name}</h2>
+      <p style="font-size:20px;margin:8px 0 0">${teams.map(t => `${m.teams[t].name}: <b>${G.fmt(R.agreed.split[t])} km</b>`).join(' · ')}</p></div>` : '';
+  return `<div class="wrap">${ag}
+    <div class="card" style="margin-bottom:16px"><div class="muted">Zu verteilen</div><div class="big">${G.fmt(R.pot)} km Ersparnis</div>
+      <p class="muted" style="margin:6px 0 0">${R.fromGame ? 'Eure Ersparnis aus Runde 1 → Runde 2.' : 'Ersparnis der Musterlösung (eure Runden waren nicht vollständig).'} Jedes Team macht in der App einen Vorschlag und stimmt einem Vorschlag zu. Einigung, wenn alle vier demselben Vorschlag zustimmen. Wer nicht zustimmt, fährt allein wie in Runde 1.</p></div>
+    <div class="card"><table class="r3table"><tr><th>Vorschlag</th>${teams.map(t => `<th class="num">${m.teams[t].name}</th>`).join('')}<th>Zustimmung</th></tr>
+      ${rows || `<tr><td colspan="6" class="muted">Noch keine Vorschläge – los geht’s!</td></tr>`}${shRow}</table></div>
+    ${s.log.length ? `<div class="card log ticker" style="margin-top:16px"><b style="color:var(--navy)">📣 Live-Ticker</b>${s.log.slice().reverse().slice(0, 6).map(l => '<div>' + G.esc(l.text) + '</div>').join('')}</div>` : ''}</div>`;
 }
 
 function renderResults() {
@@ -159,13 +233,36 @@ function renderResults() {
       ${row('Kilometer', G.fmt(r1.km), G.fmt(r2.km), G.fmt(S.r1.km), G.fmt(S.r2.km))}
       ${row('davon leer', G.fmt(r1.emptyKm), G.fmt(r2.emptyKm), G.fmt(S.r1.emptyKm), G.fmt(S.r2.emptyKm))}
       ${row('Ø Auslastung', r1.util, r2.util, S.r1.util, S.r2.util, ' %')}
-      ${row('Aufträge verplant', r1.assigned + '/20', r2.assigned + '/20', '20/20', '20/20')}</table>
+      ${row('Aufträge verplant', r1.assigned + '/' + r1.active, r2.assigned + '/' + r2.active, '20/20', '20/20')}</table>
+      ${(s.events.length || s.broken.length) ? '<p class="muted">Runde 2 lief mit Ereignissen (' + s.events.map(id => m.events[id].title.replace('!', '')).concat(s.broken.length ? [s.broken.length + ' Panne(n)'] : []).join(', ') + '). Die Musterlösung gilt ohne Ereignisse.</p>' : ''}
       ${(r1.invalid || r2.invalid) ? '<p class="warn">Achtung: Einige Touren sind nicht fahrbar und zählen nicht mit.</p>' : ''}</div>
+    ${teamTable()}
+    ${r3Result()}
     <div class="compare" style="margin-top:20px">
       <div class="card"><h3>Runde 1 · Jeder für sich</h3>${G.mapSvg(routesOf('r1'))}</div>
       <div class="card"><h3>Runde 2 · Physical Internet</h3>${G.mapSvg(routesOf('r2'))}</div></div>
     ${s.showShapley ? shapleyCard() : ''}
-    <div class="card" style="margin-top:20px"><h3>Zur Diskussion</h3><ol><li>Was hat die Einsparung möglich gemacht?</li><li>Was hat euch in Runde 2 gebremst?</li><li>Wer sollte die Ersparnis bekommen, und wer haftet, wenn etwas schiefgeht?</li></ol></div></div>`;
+    <div class="card" style="margin-top:20px"><h3>Zur Diskussion</h3><ol><li>Was hat die Einsparung möglich gemacht?</li><li>Was hat euch in Runde 2 gebremst?</li><li>Wie habt ihr in Runde 3 verhandelt, und wie nah seid ihr am Shapley-Wert?</li><li>Wer haftet, wenn etwas schiefgeht – und wäre eure Absprache rechtlich erlaubt?</li></ol></div></div>`;
+}
+
+function teamTable() {
+  const s = G.state, m = G.meta;
+  const rows = Object.entries(m.teams).map(([k, t]) => {
+    const a = s.eval.r1.teams[k], b = s.eval.r2.teams[k];
+    return `<tr><td><b style="color:${t.color}">${t.name}</b></td><td class="num">${G.fmt(a.km)}</td><td class="num">${G.fmt(a.emptyKm)}</td><td class="num">${a.tours}</td><td class="num">${G.fmt(b.km)}</td><td class="num">${G.fmt(b.emptyKm)}</td><td class="num">${b.tours}</td><td class="num">${b.carried}</td></tr>`;
+  }).join('');
+  return `<div class="card" style="margin-top:20px"><h3>Je Spedition</h3><table class="teamtab" style="margin-top:10px"><tr><th>Spedition</th><th class="num">R1 km</th><th class="num">R1 leer</th><th class="num">R1 Touren</th><th class="num">R2 km</th><th class="num">R2 leer</th><th class="num">R2 Touren</th><th class="num">R2 Aufträge gefahren</th></tr>${rows}</table>
+    <p class="muted" style="margin:8px 0 0">In Runde 2 fahren manche Speditionen mehr Kilometer als in Runde 1, weil sie Aufträge der anderen mitnehmen. Genau deshalb braucht es Runde 3.</p></div>`;
+}
+function r3Result() {
+  const s = G.state, m = G.meta, R = s.r3;
+  if (!R || !R.pot || (!R.agreed && !Object.keys(R.proposals).length)) return '';
+  const sh = shapleyFor(R.pot);
+  const split = R.agreed ? R.agreed.split : null;
+  return `<div class="card" style="margin-top:20px"><h3>Runde 3: eure Verhandlung vs. Shapley-Wert (${G.fmt(R.pot)} km)</h3>
+    ${split ? '' : '<p class="warn">Keine Einigung erzielt – in der Realität wäre die Kooperation gescheitert.</p>'}
+    <table class="teamtab" style="margin-top:10px"><tr><th>Spedition</th><th class="num">Eure Einigung</th><th class="num">Shapley</th><th class="num">Differenz</th></tr>
+    ${Object.entries(m.teams).map(([k, t]) => `<tr><td><b style="color:${t.color}">${t.name}</b></td><td class="num">${split ? G.fmt(split[k]) : '–'}</td><td class="num">${G.fmt(sh[k])}</td><td class="num">${split ? (split[k] - sh[k] > 0 ? '+' : '') + G.fmt(split[k] - sh[k]) : '–'}</td></tr>`).join('')}</table></div>`;
 }
 
 function shapleyCard() {
@@ -185,19 +282,23 @@ function shapleyCard() {
 function bind() {
   app.querySelectorAll('[data-phase]').forEach(b => b.onclick = () => {
     const p = b.dataset.phase;
-    if ((p === 'r1' || p === 'r2') && G.state.phase === p && !confirm('Runde neu starten? Der Timer beginnt von vorn, die Planung bleibt.')) return;
+    if (['r1', 'r2', 'r3'].includes(p) && G.state.phase === p && !confirm('Runde neu starten? Der Timer beginnt von vorn, die Planung bleibt.')) return;
     host('phase', { phase: p });
   });
   app.querySelectorAll('[data-timer]').forEach(b => b.onclick = () => host('timer', { minutes: Number(b.dataset.timer) }));
   const rv = document.getElementById('reveal'); if (rv) rv.onclick = () => host('reveal');
   const sh = document.getElementById('shap'); if (sh) sh.onclick = () => { if (G.state.phase !== 'results') host('phase', { phase: 'results' }); host('shapley'); };
   const rr = document.getElementById('resetRound'); if (rr) rr.onclick = () => {
-    const p = G.state.phase; if (p !== 'r1' && p !== 'r2') return G.toast('Gerade läuft keine Runde.', true);
-    if (confirm('Alle Zuteilungen dieser Runde löschen?')) host('resetRound', { round: p });
+    const p = G.state.phase; if (!['r1', 'r2', 'r3'].includes(p)) return G.toast('Gerade läuft keine Runde.', true);
+    if (confirm(p === 'r3' ? 'Alle Vorschläge dieser Runde löschen?' : 'Alle Zuteilungen und Ereignisse dieser Runde löschen?')) host('resetRound', { round: p });
   };
   const ra = document.getElementById('resetAll'); if (ra) ra.onclick = () => {
     if (confirm('Neues Spiel starten? Alle Ergebnisse werden gelöscht.')) host('reset', { keepPlayers: confirm('Mitspieler behalten? (OK = ja)') });
   };
+  app.querySelectorAll('[data-event]').forEach(b => b.onclick = () => host('event', { id: b.dataset.event }));
+  const ce = document.getElementById('clearEv'); if (ce) ce.onclick = () => { if (confirm('Alle Ereignisse und Pannen aufheben?')) host('clearEvents'); };
+  const sn = document.getElementById('snd'); if (sn) sn.onclick = () => { G.enableSound(); G.sound('deal'); render(); };
+  const r3s = document.getElementById('r3shap'); if (r3s) r3s.onclick = () => host('r3shapley');
   const sp = document.getElementById('savepub'); if (sp) sp.onclick = () => host('publicUrl', { url: document.getElementById('pub').value });
 }
 </script>

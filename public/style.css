@@ -66,3 +66,30 @@ body.offline::before { content: "Verbindung unterbrochen – verbinde neu …"; 
   .totals { grid-template-columns: repeat(2, 1fr); }
   .order { min-width: calc(50% - 5px); }
 }
+
+/* ---------- v3: Ereignisse, Show, Runde 3 ---------- */
+.order.eil { background: #FFF8E1; box-shadow: 0 0 0 2px #D69E2E inset; }
+.order .hint { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--good); }
+.order.hinted { box-shadow: 0 0 0 3px var(--good) inset, 0 2px 6px rgba(20, 33, 61, .08); }
+.truck.broken { border: 3px solid var(--bad); background: repeating-linear-gradient(45deg, #FFF5F5, #FFF5F5 12px, #FED7D7 12px, #FED7D7 24px); }
+.evpills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.evpill { background: #E53E3E; color: #fff; border-radius: 999px; padding: 5px 14px; font-weight: 700; font-size: 15px; }
+#evo { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; background: rgba(20, 33, 61, .55); padding: 16px; cursor: pointer; }
+#evo.show { display: flex; }
+#evo .evbox { background: #fff; border-radius: 22px; padding: 22px 26px; display: flex; gap: 18px; align-items: center; max-width: 640px; border: 6px solid #E53E3E; box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+#evo .evicon { font-size: 56px; }
+#evo .evtitle { font-size: 26px; font-weight: 900; color: #C53030; }
+#evo .evtext { font-size: 17px; margin-top: 4px; }
+#evo.big .evbox { max-width: 1100px; padding: 36px 44px; }
+#evo.big .evicon { font-size: 110px; }
+#evo.big .evtitle { font-size: 56px; }
+#evo.big .evtext { font-size: 28px; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 90; }
+.ticker div { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ticker div:first-child { font-weight: 700; color: var(--navy); animation: flash 1.2s; }
+@keyframes flash { from { background: #FFE7C2; } to { background: transparent; } }
+.prop { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.prop label { font-size: 13px; font-weight: 700; }
+.prop input { padding: 10px; }
+.acc { display: inline-block; padding: 2px 8px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 700; margin-right: 4px; }
+.agreed { background: #E6F4EA; border: 3px solid var(--good); }

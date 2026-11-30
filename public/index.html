@@ -34,11 +34,16 @@ async function join(name, team) {
 G.on(s => {
   // Nach Server-Neustart automatisch wieder beitreten
   if (me && !s.players.some(p => p.name === me.name && p.team === me.team)) G.api('join', me);
+  if (me) G.handleEvent(s.lastEvent, false);
+  if (sel && G.isPlan(s.phase) && (s.plans[s.phase][sel.order] && !sel.inTruck)) sel = null;
+  if (document.activeElement && document.activeElement.classList.contains('propin')) return;
   render();
 });
 G.connect();
 setInterval(() => { const t = document.getElementById('timer'); if (t) updateTimer(t); }, 500);
 setInterval(() => { if (me) G.api('ping'); }, 20000);
+document.addEventListener('click', () => { if (!G.soundOn) G.enableSound(); }, { once: true });
+let draft = null; // Runde-3-Vorschlag in Arbeit
 
 function updateTimer(el) {
   const txt = G.timerText();
@@ -46,12 +51,27 @@ function updateTimer(el) {
   const s = G.state; el.classList.toggle('low', !!(s && s.timerEnds && s.timerEnds - G.now() < 60000));
 }
 
-function orderCard(o, extra = '') {
-  const T = G.meta.teams[o.team];
-  return `<button class="order ${extra}" data-order="${o.id}" style="border-color:${T.color}">
-    <b style="color:${T.color}">${o.id} · ${T.name}</b>
+function orderCard(o, extra = '', hint = '') {
+  const col = G.teamColor(o.team);
+  return `<button class="order ${extra} ${o.eil ? 'eil' : ''} ${hint ? 'hinted' : ''}" data-order="${o.id}" style="border-color:${col}">
+    <b style="color:${col}">${o.id} · ${G.teamName(o.team)}</b>
     <span class="rt">${G.cityName(o.from)} → ${G.cityName(o.to)}</span>
-    <span class="pal">${o.p} Palette${o.p > 1 ? 'n' : ''}</span></button>`;
+    <span class="pal">${o.p} Palette${o.p > 1 ? 'n' : ''}</span>${hint ? `<span class="hint">↩ ${G.esc(hint)}</span>` : ''}</button>`;
+}
+
+// Rückladungs-Hilfe: Wo fährt ein eigener Lkw leer zurück, und welcher offene Auftrag passt dazu?
+function hintsFor(round, te) {
+  if (round !== 'r2') return {};
+  const m = G.meta, depot = m.teams[me.team].depot, out = {};
+  const tails = te.trucks.filter(t => t.result && t.result.ok && !t.broken).map(t => ({ id: t.id.split(':')[1], last: t.result.route[t.result.route.length - 2] })).filter(x => x.last && x.last !== depot);
+  for (const o of G.activeOrders(round)) {
+    if (G.state.plans[round][o.id]) continue;
+    const tail = tails.find(x => x.last === o.from);
+    if (tail && o.to === depot) out[o.id] = `Perfekt für Lkw ${tail.id}: Rückweg ${G.cityName(o.from)} → ${G.cityName(depot)}`;
+    else if (tail) out[o.id] = `Lkw ${tail.id} fährt ab ${G.cityName(o.from)} leer zurück`;
+    else if (o.to === depot && o.team !== me.team) out[o.id] = `endet in eurem Depot ${G.cityName(depot)}`;
+  }
+  return out;
 }
 
 function render() {
@@ -64,8 +84,10 @@ function render() {
     <span class="timer" id="timer"></span>
     <button class="ghost" style="color:#fff;padding:6px 10px;border-color:#3A4D78" onclick="if(confirm('Team wechseln?')){me=null;saveMe();render()}">Wechseln</button></div>`;
   let body = '';
+  if (s.phase !== 'r3') draft = null;
   if (s.phase === 'lobby') body = renderLobby();
   else if (s.phase === 'results') body = renderResults();
+  else if (s.phase === 'r3') body = renderR3();
   else body = renderRound(s.phase);
   app.innerHTML = top + body;
   updateTimer(document.getElementById('timer'));
@@ -100,7 +122,7 @@ function renderLobby() {
     <ul class="rules">
       <li>Ein Lkw fasst <b>${m.cap} Paletten</b>, fährt max. <b>${G.fmt(m.maxKm)} km</b> pro Tour und kehrt zu eurem Depot zurück.</li>
       <li>Ihr teilt die Aufträge auf Lkw auf, die <b>Route berechnet die App</b> automatisch so kurz wie möglich.</li>
-      <li><b>Runde 1:</b> nur eure eigenen 5 Aufträge. <b>Runde 2:</b> alle 20 Aufträge liegen in einer offenen Frachtbörse.</li>
+      <li><b>Runde 1:</b> nur eure eigenen 5 Aufträge. <b>Runde 2:</b> alle 20 Aufträge liegen in einer offenen Frachtbörse, grün markierte Aufträge passen auf eure Rückwege. <b>Runde 3:</b> ihr verhandelt, wer wie viel von der Ersparnis bekommt.</li>
       <li>Ziel: alle Aufträge ausliefern, mit möglichst wenigen Kilometern und Leerfahrten.</li>
       <li>Bedienung: Auftrag antippen, dann Lkw antippen.</li>
     </ul></div>
@@ -109,11 +131,12 @@ function renderLobby() {
 
 function truckBox(t, round) {
   const m = G.meta, r = t.result;
+  if (t.broken) return `<div class="truck broken"><h3><span>Lkw ${t.id.split(':')[1]}</span><span>🔧 Panne</span></h3><p class="muted" style="margin:0">Motorschaden – fällt in dieser Runde aus.</p></div>`;
   const target = sel && !t.orders.includes(sel.order) ? 'target' : '';
   const cls = r ? (r.ok ? 'ok' : 'bad') : '';
   const chips = t.orders.map(id => {
     const o = m.orders[id];
-    return `<span class="chip ${sel && sel.order === id ? 'sel' : ''}" data-chip="${id}" style="background:${m.teams[o.team].color}">${id} ${o.from}→${o.to} · ${o.p}P</span>`;
+    return `<span class="chip ${sel && sel.order === id ? 'sel' : ''}" data-chip="${id}" style="background:${G.teamColor(o.team)}">${id} ${o.from}→${o.to} · ${o.p}P</span>`;
   }).join('');
   let info = `<p class="muted" style="margin:0">Leer – Auftrag antippen und dann hier tippen</p>`;
   if (r && r.ok) info = `<div class="routeline">${G.route(r.route)}</div>
@@ -127,39 +150,66 @@ function truckBox(t, round) {
 function renderRound(round) {
   const s = G.state, m = G.meta;
   const ev = s.eval[round], te = ev.teams[me.team], plan = s.plans[round];
-  const all = Object.values(m.orders);
-  const pool = all.filter(o => !plan[o.id] && (round === 'r2' || o.team === me.team));
+  const all = G.activeOrders(round);
+  const hints = hintsFor(round, te);
+  const pool = all.filter(o => !plan[o.id] && (round === 'r2' || o.team === me.team)).sort((a, b) => (hints[b.id] ? 1 : 0) - (hints[a.id] ? 1 : 0));
   const elsewhere = round === 'r2' ? all.filter(o => plan[o.id] && !plan[o.id].startsWith(me.team + ':')) : [];
   // Lkw: alle belegten + ein leerer
   const used = te.trucks.filter(t => t.orders.length);
-  const free = te.trucks.find(t => !t.orders.length);
-  const shown = te.trucks.filter(t => t.orders.length || t === free);
+  const free = te.trucks.find(t => !t.orders.length && !t.broken);
+  const shown = te.trucks.filter(t => t.orders.length || t === free || t.broken);
   const goal = round === 'r1'
     ? `<b>${te.assignedOwn} / 5</b> eigene Aufträge verplant`
-    : `<b>${ev.total.assigned} / 20</b> Aufträge im Netz verplant`;
+    : `<b>${ev.total.assigned} / ${ev.total.active}</b> Aufträge im Netz verplant`;
+  const pills = round === 'r2' ? s.events.map(id => `<span class="evpill">${m.events[id].icon} ${m.events[id].title.replace('!', '')}</span>`).join('') : '';
   const totals = `<div class="totals">
     <div class="card"><div class="v">${G.fmt(te.km)}</div><div class="l">km eures Teams</div></div>
     <div class="card"><div class="v">${G.fmt(te.emptyKm)}</div><div class="l">davon Leer-km</div></div>
     <div class="card"><div class="v">${te.tours}</div><div class="l">Touren</div></div>
     <div class="card"><div class="v">${te.util} %</div><div class="l">Auslastung</div></div></div>`;
   const allBox = round === 'r2' ? `<div class="card"><h3>Alle Speditionen zusammen</h3>
-    <div class="kpis" style="margin-top:8px"><span><b>${G.fmt(ev.total.km)}</b> km</span><span><b>${G.fmt(ev.total.emptyKm)}</b> leer</span><span><b>${ev.total.tours}</b> Touren</span><span><b>${ev.total.assigned}/20</b> verplant</span></div>
+    <div class="kpis" style="margin-top:8px"><span><b>${G.fmt(ev.total.km)}</b> km</span><span><b>${G.fmt(ev.total.emptyKm)}</b> leer</span><span><b>${ev.total.tours}</b> Touren</span><span><b>${ev.total.assigned}/${ev.total.active}</b> verplant</span></div>
     <p class="muted" style="margin:8px 0 0">In Runde 2 zählt das gemeinsame Ergebnis. Runde 1 zum Vergleich: ${G.fmt(s.eval.r1.total.km)} km.</p></div>` : '';
   const routes = te.trucks.filter(t => t.result && t.result.ok).map(t => ({ team: me.team, route: t.result.route }));
   const help = sel ? `<div class="sticky-help"><span><b>${sel.order}</b> ausgewählt – tippe auf einen Lkw</span><span>
       ${sel.inTruck ? '<button id="back">Zurück in die Börse</button>' : ''} <button id="cancel" style="background:#fff">Abbrechen</button></span></div>` : '';
   return `<div class="wrap"><div class="layout"><div>
+    ${pills ? `<div class="evpills">${pills}</div>` : ''}
     <p style="margin:4px 0 12px">${goal}${round === 'r1' ? ' · nur eigene Aufträge und eigene Lkw' : ' · jeder Lkw darf jede Palette laden'}</p>
     ${totals}
     <div class="section-title"><h2>${round === 'r2' ? 'Offene Frachtbörse' : 'Eure offenen Aufträge'}</h2><span class="muted">${pool.length} offen</span></div>
-    <div class="orders">${pool.map(o => orderCard(o, sel && sel.order === o.id ? 'sel' : '')).join('') || '<p class="muted">Alles verplant 👍</p>'}</div>
+    ${Object.keys(hints).length ? '<p class="muted" style="margin:-4px 0 8px">Grün markiert: passt auf einen Rückweg, auf dem euer Lkw sonst leer fährt.</p>' : ''}
+    <div class="orders">${pool.map(o => orderCard(o, sel && sel.order === o.id ? 'sel' : '', hints[o.id])).join('') || '<p class="muted">Alles verplant 👍</p>'}</div>
     <div class="section-title"><h2>Eure Lkw</h2><span class="muted">${used.length} im Einsatz</span></div>
     <div class="grid trucks">${shown.map(t => truckBox(t, round)).join('')}</div>
     ${elsewhere.length ? `<div class="section-title"><h2>Fahren gerade andere Speditionen</h2><span class="muted">zum Verhandeln</span></div>
-      <div class="orders">${elsewhere.map(o => orderCard(o, 'locked').replace('</button>', `<span class="pal" style="display:block">bei ${m.teams[plan[o.id][0]].name}, Lkw ${plan[o.id].split(':')[1]}</span></button>`)).join('')}</div>` : ''}
-    </div><div class="side">${allBox}<div class="card"><h3 style="margin-bottom:6px">Eure Routen</h3>${G.mapSvg(routes, { small: true })}</div>
+      <div class="orders">${elsewhere.map(o => orderCard(o, 'locked').replace('</button>', `<span class="pal" style="display:block">bei ${G.teamName(plan[o.id][0])}, Lkw ${plan[o.id].split(':')[1]}</span></button>`)).join('')}</div>` : ''}
+    </div><div class="side">${allBox}<div class="card"><h3 style="margin-bottom:6px">Eure Routen</h3>${G.mapSvg(routes, { small: true, blocked: G.blocked(round) })}</div>
     ${round === 'r2' && s.log.length ? `<div class="card log"><h3 style="color:var(--navy);margin-bottom:6px">Frachtbörse</h3>${s.log.slice().reverse().map(l => '<div>' + G.esc(l.text) + '</div>').join('')}</div>` : ''}
     </div></div></div>${help}`;
+}
+
+function renderR3() {
+  const s = G.state, m = G.meta, R = s.r3, teams = Object.keys(m.teams);
+  if (!draft) draft = R.proposals[me.team] ? { ...R.proposals[me.team] } : Object.fromEntries(teams.map(t => [t, 0]));
+  const sum = teams.reduce((a, t) => a + (Number(draft[t]) || 0), 0);
+  const mine = R.accepts[me.team];
+  const props = teams.filter(t => R.proposals[t]).map(by => {
+    const p = R.proposals[by], acc = teams.filter(t => R.accepts[t] === by);
+    return `<div class="card" style="margin-top:10px;${R.agreed && R.agreed.by === by ? 'border:3px solid var(--good)' : ''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <b style="color:${m.teams[by].color}">Vorschlag ${m.teams[by].name}</b><span>${acc.map(t => `<span class="acc" style="background:${m.teams[t].color}">${m.teams[t].name}</span>`).join('')} ${acc.length}/4</span></div>
+      <div class="kpis" style="margin:6px 0">${teams.map(t => `<span>${m.teams[t].name}: <b>${G.fmt(p[t])}</b></span>`).join('')}</div>
+      ${R.agreed ? '' : mine === by ? `<button class="ghost" data-acc="">Zustimmung zurückziehen</button>` : `<button data-acc="${by}">✅ Diesem Vorschlag zustimmen</button>`}</div>`;
+  }).join('');
+  return `<div class="wrap">
+    ${R.agreed ? `<div class="card agreed" style="margin-bottom:14px"><h2>🤝 Einigung: Vorschlag von ${m.teams[R.agreed.by].name}</h2><p style="margin:6px 0 0">Ihr bekommt <b>${G.fmt(R.agreed.split[me.team])} km</b> der Ersparnis.</p></div>` : ''}
+    <div class="card"><h2>Verhandelt: Wer bekommt die ${G.fmt(R.pot)} km Ersparnis?</h2>
+      <p class="muted">Macht einen Vorschlag für alle vier Speditionen (Summe genau ${G.fmt(R.pot)} km) oder stimmt einem anderen Vorschlag zu. Einigung, wenn alle vier demselben Vorschlag zustimmen. Wer nicht zustimmt, fährt allein wie in Runde 1.</p>
+      ${R.agreed ? '' : `<div class="prop">${teams.map(t => `<div><label style="color:${m.teams[t].color}">${m.teams[t].name}</label><input class="propin" type="number" min="0" step="10" data-t="${t}" value="${draft[t]}"></div>`).join('')}</div>
+      <p style="margin:8px 0">Summe: <b id="psum" style="color:${sum === R.pot ? 'var(--good)' : 'var(--bad)'}">${G.fmt(sum)}</b> / ${G.fmt(R.pot)} km</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="peq">Gleich verteilen</button><button class="ghost" id="prest">Rest an ${m.teams[me.team].name}</button><button class="orange" id="psend">Vorschlag senden</button></div>`}</div>
+    ${props || '<p class="muted" style="margin-top:12px">Noch keine Vorschläge.</p>'}
+    ${s.log.length ? `<div class="card log" style="margin-top:12px"><h3 style="color:var(--navy);margin-bottom:6px">📣 Live-Ticker</h3>${s.log.slice().reverse().slice(0, 6).map(l => '<div>' + G.esc(l.text) + '</div>').join('')}</div>` : ''}</div>`;
 }
 
 function renderResults() {
@@ -171,6 +221,9 @@ function renderResults() {
     ${row('Touren', r1.total.tours, r2.total.tours)}${row('Kilometer', G.fmt(r1.total.km), G.fmt(r2.total.km))}
     ${row('davon leer', G.fmt(r1.total.emptyKm), G.fmt(r2.total.emptyKm))}${row('Auslastung', r1.total.util, r2.total.util, ' %')}</table>
     ${r1.total.km && r2.total.km ? `<p style="font-size:20px"><b>${Math.round((1 - r2.total.km / r1.total.km) * 100)} % weniger Kilometer</b> durch das gemeinsame Netz.</p>` : ''}
+    <table style="margin-top:12px"><tr><th>${m.teams[me.team].name}</th><th class="num">Runde 1</th><th class="num">Runde 2</th></tr>
+    ${row('Eure km', G.fmt(r1.teams[me.team].km), G.fmt(r2.teams[me.team].km))}${row('Gefahrene Aufträge', r1.teams[me.team].carried, r2.teams[me.team].carried)}</table>
+    ${s.r3 && s.r3.agreed ? `<p>Runde 3: Ihr bekommt <b>${G.fmt(s.r3.agreed.split[me.team])} km</b> der Ersparnis.</p>` : ''}
     <p class="muted">Schaut nach vorne auf den Beamer – gleich besprechen wir, was passiert ist.</p></div></div>`;
 }
 
@@ -189,6 +242,21 @@ function bind() {
   });
   const back = document.getElementById('back');
   if (back) back.onclick = async () => { const order = sel.order; sel = null; render(); await G.api('assign', { order, truck: null }); };
+  app.querySelectorAll('.propin').forEach(i => i.oninput = () => {
+    draft[i.dataset.t] = Number(i.value) || 0;
+    const sum = Object.values(draft).reduce((a, b) => a + (Number(b) || 0), 0), el = document.getElementById('psum');
+    if (el) { el.textContent = G.fmt(sum); el.style.color = sum === G.state.r3.pot ? 'var(--good)' : 'var(--bad)'; }
+  });
+  const peq = document.getElementById('peq'); if (peq) peq.onclick = () => {
+    const ts = Object.keys(G.meta.teams), pot = G.state.r3.pot, base = Math.floor(pot / 4 / 10) * 10;
+    ts.forEach(t => { draft[t] = base; }); draft[me.team] += pot - base * 4; render();
+  };
+  const prest = document.getElementById('prest'); if (prest) prest.onclick = () => {
+    const pot = G.state.r3.pot, others = Object.keys(draft).filter(t => t !== me.team).reduce((a, t) => a + (Number(draft[t]) || 0), 0);
+    draft[me.team] = Math.max(0, pot - others); render();
+  };
+  const ps = document.getElementById('psend'); if (ps) ps.onclick = () => G.api('propose', { split: draft });
+  app.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => G.api('accept', { team: b.dataset.acc || null }));
   const cancel = document.getElementById('cancel');
   if (cancel) cancel.onclick = () => { sel = null; render(); };
 }

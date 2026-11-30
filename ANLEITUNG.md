@@ -25,19 +25,29 @@ Das Terminal-Fenster während des Spiels offen lassen. Beenden mit `Ctrl + C`.
 
 ## 3. Ablauf in der Vorlesung
 
+Online läuft das Spiel unter https://spedition2040.onrender.com (Beamer: `/host?key=<HOST_KEY>`). Die Anleitung unten gilt für den lokalen Start als Notfall-Plan.
+
 | Schritt | Beamer-Button | Was passiert |
 | --- | --- | --- |
 | Beitreten | Warteraum | Alle scannen den QR-Code, geben ihren Namen ein und wählen ihre Spedition (Nord, Ost, West, Süd) |
-| Runde 1 | ▶ Runde 1 (12 Min.) | Jedes Team verteilt nur seine 5 Aufträge auf eigene Lkw |
-| Runde 2 | ▶ Runde 2 (15 Min.) | Offene Frachtbörse: Alle 20 Aufträge sind sichtbar, jeder Lkw darf jede Palette laden |
-| Auswertung | Auswertung | Vergleich Runde 1 vs. 2 mit Karten; „Musterlösung zeigen“ blendet die Referenzwerte ein |
-| Runde 3 (optional) | Faire Verteilung (Shapley) | Nach eurer Verhandlung: Tabelle, wie die Ersparnis nach dem Shapley-Wert verteilt würde |
+| Runde 1 | ▶ Runde 1 (8 Min.) | Jedes Team verteilt nur seine 5 Aufträge auf eigene Lkw |
+| Runde 2 | ▶ Runde 2 (13 Min.) | Offene Frachtbörse: alle 20 Aufträge sichtbar, jeder Lkw darf jede Palette laden. Grün markierte Aufträge passen auf einen Rückweg, auf dem der eigene Lkw sonst leer fährt |
+| Runde 3 | ▶ Runde 3 · Verhandlung (7 Min.) | Die Teams verteilen die Ersparnis aus Runde 1 → 2 in der App: Vorschlag machen (Summe muss stimmen), anderen Vorschlägen zustimmen. Einigung, sobald alle vier demselben Vorschlag zustimmen. Der Beamer zeigt alle Vorschläge live, „Shapley-Vergleich zeigen“ blendet die faire Verteilung ein |
+| Auswertung | 🏁 Auswertung | Runde 1 vs. 2 gesamt und je Spedition, Karten, Ergebnis der Verhandlung vs. Shapley-Wert; „Musterlösung zeigen“ blendet die Referenzwerte ein |
+
+**Ereignisse in Runde 2 (optional, Buttons unter der Steuerleiste):**
+- 🚧 **Vollsperrung A7:** Hamburg ↔ Frankfurt/Stuttgart/München je +150 km. Touren werden neu berechnet, manche sind dann zu lang.
+- ⚡ **Eilaufträge:** zwei zusätzliche Aufträge (E1 Frankfurt → Berlin, E2 Stuttgart → Hamburg) erscheinen in der Börse.
+- 🔧 **Lkw-Panne:** ein zufälliger Lkw im Einsatz fällt aus, seine Aufträge sind wieder frei.
+- **Alle aufheben** nimmt die Ereignisse zurück. Tipp: ein Ereignis etwa zur Hälfte von Runde 2 auslösen.
+
+**Beamer-Show:** „Sound einschalten“ einmal anklicken (Browser verlangen einen Klick), dann gibt es Signale zum Start, Ticken in den letzten 10 Sekunden, ein großes STOPP und Konfetti bei der Auswertung. Die Lkw fahren animiert über die Karte, der Live-Ticker zeigt Deals und Ereignisse.
 
 - **Bedienung für Mitspieler:** Auftrag antippen, dann Lkw antippen. Die App berechnet automatisch die kürzeste Route (max. 4 Paletten gleichzeitig, max. 1.600 km, Rückkehr zum Depot).
 - **Mehrere Geräte pro Team** sehen und bearbeiten denselben Plan live.
 - **Runde 2:** Einen Auftrag, den gerade ein anderes Team fährt, kann man nicht wegnehmen. Das andere Team muss ihn erst freigeben. Das ist Absicht: So müssen die Teams verhandeln.
 - **+1 Min.** verlängert den Timer, **Aktuelle Runde leeren** setzt nur die laufende Runde zurück, **Neues Spiel** löscht alles.
-- Musterlösung: Runde 1 14.335 km (4.495 leer), Runde 2 8.245 km (0 leer) = −42 %.
+- Musterlösung: Runde 1 14.335 km (4.495 leer), Runde 2 8.245 km (0 leer) = −42 %. Shapley-Werte für 6.090 km: Nord 1.603, Ost 1.220, West 1.395, Süd 1.872.
 
 ## 4. Wenn sich die anderen nicht verbinden können
 
@@ -58,8 +68,10 @@ MacBook und Mitspieler verbinden sich mit dem Hotspot eines Handys. Geht nur bei
 
 ## 5. Gut zu wissen
 
-- Läuft komplett lokal, es werden keine Daten im Internet gespeichert (außer beim Tunnel, der den Verkehr nur durchleitet).
-- Nach einem Neustart des Servers sind die Ergebnisse weg, die Mitspieler werden aber automatisch wieder angemeldet.
+- Lokal gestartet läuft alles auf dem Laptop, es werden keine Daten im Internet gespeichert (außer beim Tunnel, der den Verkehr nur durchleitet).
+- Der Spielstand wird alle paar Sekunden zwischengespeichert. Startet der Server neu (z. B. Render nach Inaktivität), sind Pläne und Runde nach dem Neustart wieder da (bis 12 Stunden alt), und die Mitspieler melden sich automatisch wieder an.
+- **Render-Gratisversion schläft nach ca. 15 Min. ohne Besucher ein.** Die Beamer-Seite hält den Server wach, solange sie offen ist. Trotzdem: den Beamer-Link ca. 5 Minuten vor dem Workshop öffnen, der erste Start dauert bis zu einer Minute.
+- **Notfall-Plan, falls Render nicht erreichbar ist:** Ordner von GitHub laden (Code → Download ZIP), dann `start.command` (Mac) bzw. `start.bat` (Windows) doppelklicken und wie in Abschnitt 4 per Tunnel oder Hotspot freigeben.
 - Anderer Port: `PORT=8080 node server.js`. Fester Schlüssel: `HOST_KEY=team3 node server.js`.
 - Getestet in Chrome (Laptop, iPad- und Handy-Größe). Safari sollte genauso laufen; probiert es vorher einmal auf einem iPhone oder iPad aus.
 
