@@ -56,6 +56,16 @@ const Game = (() => {
   G.teamName = t => (G.meta.teams[t] ? G.meta.teams[t].name : 'Eilauftrag');
   G.teamColor = t => (G.meta.teams[t] ? G.meta.teams[t].color : '#D69E2E');
   G.dist = (a, b) => a === b ? 0 : (G.meta.dist[a + '-' + b] ?? G.meta.dist[b + '-' + a]);
+  // aktuelle Distanz inkl. aktiver Ereignisse (z. B. Vollsperrung) in Runde 2
+  G.curDist = (a, b) => {
+    let d = G.dist(a, b);
+    const s = G.state;
+    if (s && s.phase === 'r2') for (const id of s.events || []) {
+      const add = (G.meta.events[id] || {}).distAdd || {};
+      d += add[a + '-' + b] || add[b + '-' + a] || 0;
+    }
+    return d;
+  };
   G.activeOrders = round => Object.values(G.meta.orders).filter(o => !o.eil || (round === 'r2' && G.state.events.includes('eil')));
   G.blocked = round => round !== 'r2' ? [] : G.state.events.flatMap(id => Object.keys((G.meta.events[id] || {}).distAdd || {}));
 

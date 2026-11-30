@@ -56,7 +56,7 @@ function orderCard(o, extra = '', hint = '') {
   return `<button class="order ${extra} ${o.eil ? 'eil' : ''} ${hint ? 'hinted' : ''}" data-order="${o.id}" style="border-color:${col}">
     <b style="color:${col}">${o.id} · ${G.teamName(o.team)}</b>
     <span class="rt">${G.cityName(o.from)} → ${G.cityName(o.to)}</span>
-    <span class="pal">${o.p} Palette${o.p > 1 ? 'n' : ''}</span>${hint ? `<span class="hint">↩ ${G.esc(hint)}</span>` : ''}</button>`;
+    <span class="pal">${o.p} Palette${o.p > 1 ? 'n' : ''} · <b class="km${G.curDist(o.from, o.to) !== G.dist(o.from, o.to) ? ' up' : ''}">${G.fmt(G.curDist(o.from, o.to))} km</b></span>${hint ? `<span class="hint">↩ ${G.esc(hint)}</span>` : ''}</button>`;
 }
 
 // Rückladungs-Hilfe: Wo fährt ein eigener Lkw leer zurück, und welcher offene Auftrag passt dazu?

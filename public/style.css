@@ -93,3 +93,6 @@ body.offline::before { content: "Verbindung unterbrochen – verbinde neu …"; 
 .prop input { padding: 10px; }
 .acc { display: inline-block; padding: 2px 8px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 700; margin-right: 4px; }
 .agreed { background: #E6F4EA; border: 3px solid var(--good); }
+
+.order .km{color:var(--navy);font-weight:700}
+.order .km.up{color:var(--bad)}
